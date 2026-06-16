@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic Invoice Analyzer</title>
+
+    <!-- Modern Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Icons (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        :root {
+            --bg-base: #030712;
+            --bg-card: rgba(17, 24, 39, 0.75);
+            --bg-card-hover: rgba(31, 41, 55, 0.85);
+            --border-color: rgba(55, 65, 81, 0.4);
+            --border-hover: rgba(139, 92, 246, 0.5);
+            --primary: #8b5cf6;
+            --primary-glow: rgba(139, 92, 246, 0.2);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #06b6d4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-base);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(3, 7, 18, 0.6);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, var(--primary), #6366f1);
+            color: white;
+            padding: 0.5rem;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .logo-text h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            background: linear-gradient(to right, #ffffff, #d8b4fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        main {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1600px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 1024px) {
+            #view-dashboard {
+                grid-template-columns: 1fr !important;
+            }
+        }
+
+        /* Glassmorphic Panel Styles */
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 1.75rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .left-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            position: sticky;
+            top: calc(77px + 2rem);
+            height: calc(100vh - 77px - 4rem);
+        }
+
+        @media (max-width: 1024px) {
+            .left-column {
+                position: static;
+                height: auto;
+            }
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-main);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.75rem;
+        }
+
+        /* Drag & Drop Upload styling */
+        .upload-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 16px;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(255, 255, 255, 0.01);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(139, 92, 246, 0.05);
+            box-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .upload-icon {
+            color: var(--text-muted);
+            transition: transform 0.3s ease, color 0.3s ease;
+        }
+
+        .upload-zone:hover .upload-icon {
+            transform: translateY(-5px);
+            color: var(--primary);
+        }
+
+        .upload-zone input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-text h3 {
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .upload-text p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Console Terminal styling */
+        .console-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #090d16;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .console-header {
+            background: #020617;
+            padding: 0.5rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .console-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .console-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .dot-red {
+            background: var(--danger);
+        }
+
+        .dot-yellow {
+            background: var(--warning);
+        }
+
+        .dot-green {
+            background: var(--success);
+        }
+
+        .console-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .console-body {
+            flex: 1;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            line-height: 1.4;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            scroll-behavior: smooth;
+        }
+
+        .log-entry {
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .log-time {
+            color: #4b5563;
+            margin-right: 0.5rem;
+        }
+
+        .log-info {
+            color: var(--text-main);
+        }
+
+        .log-success {
+            color: var(--success);
+        }
+
+        .log-warn {
+            color: var(--warning);
+        }
+
+        .log-error {
+            color: var(--danger);
+        }
+
+        .log-debug {
+            color: var(--info);
+        }
+
+        .log-system {
+            color: #8b5cf6;
+            font-weight: 500;
+        }
+
+        /* Right Dashboard styling */
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 6rem 2rem;
+            height: 100%;
+        }
+
+        .welcome-icon-ring {
+            background: rgba(139, 92, 246, 0.05);
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            padding: 2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 0 40px rgba(139, 92, 246, 0.05);
+            animation: pulse-ring 2.5s infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(0.98);
+                box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.15);
+            }
+
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 20px rgba(139, 92, 246, 0);
+            }
+
+            100% {
+                transform: scale(0.98);
+                box-shadow: 0 0 0 0 rgba(139, 92, 246, 0);
+            }
+        }
+
+        /* KPI/Stats Grid styling */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            width: 100%;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .stat-icon {
+            padding: 0.75rem;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-info .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-info .stat-val {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* Tabs interface styling */
+        .tabs-header {
+            display: flex;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            gap: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 500;
+            padding: 0.75rem 0.5rem;
+            cursor: pointer;
+            position: relative;
+            transition: color 0.3s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--primary);
+            box-shadow: 0 -2px 10px var(--primary);
+        }
+
+        .tab-pane {
+            display: none;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Dynamic result styling */
+        .fields-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .section-card {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+
+        .section-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            text-transform: capitalize;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .key-value-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+
+        .kv-item {
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.02);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+        }
+
+        .kv-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+
+        .kv-value {
+            font-size: 0.9rem;
+            word-break: break-word;
+        }
+
+        /* Table custom styling */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(0, 0, 0, 0.2);
+            margin-top: 0.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.03);
+            font-weight: 600;
+            padding: 0.75rem 1rem;
+            color: var(--text-muted);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+            color: var(--text-main);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        /* Code/JSON block styling */
+        pre {
+            background: #090d16;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.25rem;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            line-height: 1.5;
+            color: #d1d5db;
+        }
+
+        /* Markdown rendered preview custom style */
+        .markdown-rendered {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #d1d5db;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .markdown-rendered h1,
+        .markdown-rendered h2,
+        .markdown-rendered h3 {
+            color: white;
+            font-weight: 600;
+            margin-top: 1rem;
+        }
+
+        .markdown-rendered h1 {
+            font-size: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 0.5rem;
+        }
+
+        .markdown-rendered h2 {
+            font-size: 1.2rem;
+        }
+
+        .markdown-rendered hr {
+            border: none;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            margin: 1.5rem 0;
+        }
+
+        /* Alert notifications */
+        .alert-banner {
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .alert-banner.danger {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+        }
+
+        .alert-banner.warning {
+            background: rgba(245, 158, 11, 0.08);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            color: #fde68a;
+        }
+
+        .alert-banner.info {
+            background: rgba(6, 182, 212, 0.08);
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            color: #99f6e4;
+        }
+
+        .alert-banner i {
+            margin-top: 0.1rem;
+            flex-shrink: 0;
+        }
+
+        .alert-content h4 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .alert-content p {
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        /* Chat styling */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 480px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 1.25rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .chat-message {
+            display: flex;
+            flex-direction: column;
+            max-width: 80%;
+        }
+
+        .chat-message.user {
+            align-self: flex-end;
+        }
+
+        .chat-message.assistant {
+            align-self: flex-start;
+        }
+
+        .chat-message.system {
+            align-self: center;
+            max-width: 100%;
+        }
+
+        .msg-bubble {
+            padding: 0.75rem 1rem;
+            border-radius: 14px;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            word-break: break-word;
+        }
+
+        .msg-bubble p {
+            margin: 0 0 0.5rem 0;
+        }
+
+        .msg-bubble p:last-child {
+            margin-bottom: 0;
+        }
+
+        .msg-bubble ul,
+        .msg-bubble ol {
+            margin-left: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .chat-message.user .msg-bubble {
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 2px;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .chat-message.assistant .msg-bubble {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border-bottom-left-radius: 2px;
+        }
+
+        .chat-message.system .msg-bubble {
+            background: rgba(139, 92, 246, 0.08);
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            color: #d8b4fe;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .chat-message .msg-sender {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+            margin-left: 0.25rem;
+        }
+
+        .chat-message.user .msg-sender {
+            align-self: flex-end;
+            margin-right: 0.25rem;
+            margin-left: 0;
+        }
+
+        .chat-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.75rem 1.25rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .suggestion-chip {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .suggestion-chip:hover {
+            background: rgba(139, 92, 246, 0.05);
+            border-color: var(--primary);
+            color: var(--text-main);
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            padding: 0.75rem 1rem;
+            background: rgba(0, 0, 0, 0.4);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        #chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 0.65rem 1rem;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        #chat-input:focus {
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        #chat-input:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #chat-send-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 0.65rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        #chat-send-btn:hover:not(:disabled) {
+            background: #7c3aed;
+            transform: translateY(-1px);
+        }
+
+        #chat-send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: typing-bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes typing-bounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0);
+            }
+
+            40% {
+                transform: scale(1.0);
+            }
+        }
+
+        /* Nav Links styling */
+        .nav-links {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .nav-link {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            padding: 0.45rem 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            color: var(--text-main);
+            border-color: rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .nav-link.active {
+            background: var(--primary-glow);
+            border-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i data-lucide="scan-text" size="24"></i>
+            </div>
+            <div class="logo-text">
+                <h1>Invoice Agent</h1>
+                <p>Multi-Agent Security & Data Extraction Pipeline</p>
+            </div>
+        </div>
+        <div class="nav-links">
+            <button class="nav-link" id="nav-btn-dashboard" style="display: none;">
+                <i data-lucide="layout-dashboard" size="14"></i>
+                Workspace
+            </button>
+            <button class="nav-link active" id="nav-btn-history">
+                <i data-lucide="history" size="14"></i>
+                Document History
+            </button>
+        </div>
+        <div id="connection-status"
+            style="font-size: 0.8rem; display: flex; align-items: center; gap: 0.5rem; color: var(--success);">
+            <span
+                style="width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block;"></span>
+            API Connected
+        </div>
+    </header>
+
+    <main>
+        <!-- Dashboard Workspace View -->
+        <div class="view-pane" id="view-dashboard"
+            style="display: none; grid-template-columns: 420px 1fr; gap: 2rem; width: 100%;">
+            <!-- Left Panel: Upload & Logging -->
+            <div class="left-column">
+                <!-- Upload Panel moved to view-history --> <!-- Terminal Logger Panel -->
+                <div class="panel console-container">
+                    <div class="console-header">
+                        <div class="console-dots">
+                            <span class="console-dot dot-red"></span>
+                            <span class="console-dot dot-yellow"></span>
+                            <span class="console-dot dot-green"></span>
+                        </div>
+                        <div class="console-title">pipeline.log</div>
+                        <div style="width: 42px;"></div> <!-- Spacer -->
+                    </div>
+                    <div class="console-body" id="console-body">
+                        <div class="log-entry log-system">System ready. Waiting for document upload...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Results Dashboard -->
+            <div class="right-column panel" id="dashboard-panel">
+
+                <!-- Welcome Screen (Visible initially) -->
+                <div class="welcome-screen" id="welcome-screen">
+                    <div class="welcome-icon-ring">
+                        <i data-lucide="brain-circuit" size="48" style="color: var(--primary);"></i>
+                    </div>
+                    <h2>Interactive Agent Analysis Dashboard</h2>
+                    <p style="color: var(--text-muted); max-width: 480px; margin: 0.5rem auto 0; font-size: 0.95rem;">
+                        Upload a PDF invoice to start the multi-agent pipeline. You will be able to watch the agent
+                        execution steps live, and view the structured data once complete.
+                    </p>
+                </div>
+
+                <!-- Active Analysis Dashboard (Hidden initially) -->
+                <div id="results-screen" style="display: none; height: 100%;">
+
+                    <!-- Alerts Container -->
+                    <div id="alerts-container"></div>
+
+                    <!-- KPI / Stats Summary Cards -->
+                    <div class="stats-grid" style="margin-bottom: 2rem;">
+                        <!-- Document Type -->
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: rgba(139, 92, 246, 0.08); color: var(--primary);">
+                                <i data-lucide="file-question"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-label">Document Class</div>
+                                <div class="stat-val" id="stat-doc-type">—</div>
+                            </div>
+                        </div>
+
+                        <!-- Confidence -->
+                        <div class="stat-card">
+                            <div class="stat-icon" id="stat-confidence-icon"
+                                style="background: rgba(6, 182, 212, 0.08); color: var(--info);">
+                                <i data-lucide="shield-check"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-label">Confidence</div>
+                                <div class="stat-val" id="stat-confidence">—</div>
+                            </div>
+                        </div>
+
+                        <!-- Security Verdict -->
+                        <div class="stat-card">
+                            <div class="stat-icon" id="stat-security-icon"
+                                style="background: rgba(16, 115, 233, 0.08); color: var(--info);">
+                                <i data-lucide="shield-alert"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-label">Security Verdict</div>
+                                <div class="stat-val" id="stat-security">—</div>
+                            </div>
+                        </div>
+
+                        <!-- Extraction Status -->
+                        <div class="stat-card">
+                            <div class="stat-icon" id="stat-status-icon"
+                                style="background: rgba(16, 185, 129, 0.08); color: var(--success);">
+                                <i data-lucide="check-circle2"></i>
+                            </div>
+                            <div class="stat-info">
+                                <div class="stat-label">Pipeline Status</div>
+                                <div class="stat-val" id="stat-status">—</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tabs -->
+                    <div class="tabs-header">
+                        <button class="tab-btn active" data-tab="tab-fields">
+                            <i data-lucide="layout-grid" size="14" style="vertical-align: -1px; margin-right: 4px;"></i>
+                            Extracted Fields
+                        </button>
+                        <button class="tab-btn" data-tab="tab-markdown">
+                            <i data-lucide="file-code2" size="14" style="vertical-align: -1px; margin-right: 4px;"></i>
+                            Source Markdown
+                        </button>
+                        <button class="tab-btn" data-tab="tab-json">
+                            <i data-lucide="braces" size="14" style="vertical-align: -1px; margin-right: 4px;"></i>
+                            Raw JSON
+                        </button>
+                        <button class="tab-btn" data-tab="tab-chat">
+                            <i data-lucide="message-square-text" size="14"
+                                style="vertical-align: -1px; margin-right: 4px;"></i>
+                            Document Chat
+                        </button>
+                    </div>
+
+                    <!-- Tab Panes -->
+                    <div style="margin-top: 1.5rem;">
+                        <!-- Tab: Fields -->
+                        <div class="tab-pane active" id="tab-fields">
+                            <div class="fields-container" id="fields-container">
+                                <!-- Dynamic sections will be injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Tab: Markdown -->
+                        <div class="tab-pane" id="tab-markdown">
+                            <div class="markdown-rendered" id="markdown-container">
+                                <!-- Raw markdown fallback -->
+                            </div>
+                        </div>
+
+                        <!-- Tab: JSON -->
+                        <div class="tab-pane" id="tab-json">
+                            <pre><code id="json-container">Waiting for results...</code></pre>
+                        </div>
+
+                        <!-- Tab: Chat -->
+                        <div class="tab-pane" id="tab-chat">
+                            <div class="chat-container">
+                                <div class="chat-messages" id="chat-messages">
+                                    <div class="chat-message system">
+                                        <div class="msg-bubble">
+                                            Ask me anything about this document!
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="chat-suggestions" id="chat-suggestions">
+                                    <span class="suggestion-chip">What is the total amount?</span>
+                                    <span class="suggestion-chip">Who is the insurer?</span>
+                                    <span class="suggestion-chip">List the line items</span>
+                                    <span class="suggestion-chip">What is the vehicle number?</span>
+                                </div>
+                                <div class="chat-input-wrapper">
+                                    <input type="text" id="chat-input"
+                                        placeholder="Ask a question about the document..." disabled>
+                                    <button id="chat-send-btn" disabled>
+                                        <i data-lucide="send" size="16"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Document History View -->
+        <div class="view-pane active" id="view-history" style="display: block; width: 100%;">
+
+            <!-- Upload Panel -->
+            <div class="panel" style="margin-bottom: 2rem;">
+                <h2 class="panel-title">
+                    <i data-lucide="file-up" size="18"></i>
+                    Upload Document
+                </h2>
+                <div class="upload-zone" id="upload-zone">
+                    <div class="upload-icon">
+                        <i data-lucide="file-text" size="40"></i>
+                    </div>
+                    <div class="upload-text">
+                        <h3>Drag and drop invoice PDF(s)</h3>
+                        <p>or click to browse your files (supports multiple)</p>
+                    </div>
+                    <input type="file" id="file-input" accept="application/pdf" multiple>
+                </div>
+                <div style="margin-top: 1rem; padding: 0 0.5rem;">
+                    <label for="schema-prompt-input"
+                        style="display: block; font-size: 0.85rem; font-weight: 500; color: var(--text-muted); margin-bottom: 0.5rem; text-align: left;">
+                        Custom Schema / Columns Prompt (Optional):
+                    </label>
+                    <textarea id="schema-prompt-input"
+                        placeholder="e.g. Extract only: Own Damage Premium, Basic Third-Party Liability, Legal Liability to Paid Driver, Total Premium"
+                        style="width: 100%; min-height: 50px; max-height: 120px; padding: 0.75rem; border-radius: 6px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: var(--text-fg); font-family: inherit; font-size: 0.85rem; resize: vertical; box-sizing: border-box;"></textarea>
+                </div>
+
+                <!-- Staging Section -->
+                <div id="staged-section"
+                    style="display: none; margin-top: 1.25rem; padding: 0 0.5rem; text-align: left;">
+                    <h4
+                        style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.35rem;">
+                        <i data-lucide="files" size="14"></i> Staged Files (<span id="staged-count">0</span>)
+                    </h4>
+                    <div id="staged-files-list"
+                        style="max-height: 100px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 4px; padding: 0.5rem; border: 1px solid var(--border); font-size: 0.8rem; margin-bottom: 1rem;">
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="nav-link" id="submit-upload-btn"
+                            style="flex: 1; padding: 0.5rem 1rem; background: var(--primary); color: white; border: none; font-weight: 600; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                            <i data-lucide="play" size="14"></i> Submit & Start Extraction
+                        </button>
+                        <button class="nav-link" id="clear-staged-btn"
+                            style="padding: 0.5rem; color: var(--danger); border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.1); border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                            <i data-lucide="trash-2" size="14"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" style="width: 100%;">
+                <div class="panel-title" style="justify-content: space-between; align-items: center; display: flex;">
+                    <span style="display: flex; align-items: center; gap: 0.5rem;">
+                        <i data-lucide="history" size="18"></i>
+                        Uploaded Documents History
+                        <span id="bulk-processing-status"
+                            style="display: none; align-items: center; gap: 0.25rem; margin-left: 0.5rem; background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); padding: 0.15rem 0.45rem; border-radius: 10px; font-size: 0.7rem; font-weight: 500;">
+                            <i data-lucide="loader2" class="animate-spin" size="10"
+                                style="margin-right: 0.25rem; vertical-align: middle;"></i>
+                            Processing batch...
+                        </span>
+                    </span>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="nav-link" id="refresh-history-btn"
+                            style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                            <i data-lucide="refresh-cw" size="12"></i>
+                            Refresh List
+                        </button>
+                        <button class="nav-link" id="export-csv-btn"
+                            style="padding: 0.35rem 0.75rem; font-size: 0.8rem; background: rgba(34,197,94,0.15); color: #4ade80; border-color: rgba(34,197,94,0.3);">
+                            <i data-lucide="download" size="12"></i>
+                            Export CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="table-responsive" style="margin-top: 1rem; background: rgba(0,0,0,0.1);">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 40px; text-align: center;">
+                                    <input type="checkbox" id="select-all-docs"
+                                        style="cursor: pointer; accent-color: var(--primary);">
+                                </th>
+                                <th>Filename</th>
+                                <th>Status</th>
+                                <th>Security Verdict</th>
+                                <th>Doc Class</th>
+                                <th>Confidence</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                                    <i data-lucide="folder-open" size="32" style="margin-bottom: 0.5rem;"></i>
+                                    <p>No documents uploaded yet.</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        let activeJobId = null;
+        const activeBulkJobs = new Set();
+        let bulkPollingInterval = null;
+
+        // Elements
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('file-input');
+        const consoleBody = document.getElementById('console-body');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const alertsContainer = document.getElementById('alerts-container');
+
+        // KPI Elements
+        const statDocType = document.getElementById('stat-doc-type');
+        const statConfidence = document.getElementById('stat-confidence');
+        const statSecurity = document.getElementById('stat-security');
+        const statStatus = document.getElementById('stat-status');
+
+        const statSecurityIcon = document.getElementById('stat-security-icon');
+        const statConfidenceIcon = document.getElementById('stat-confidence-icon');
+        const statStatusIcon = document.getElementById('stat-status-icon');
+
+        // Tabs
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabPanes = document.querySelectorAll('.tab-pane');
+
+        // Drag & Drop Handlers
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                stageFiles(files);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                stageFiles(e.target.files);
+            }
+        });
+
+        // Tab Switching
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetTab = btn.getAttribute('data-tab');
+
+                tabButtons.forEach(b => b.classList.remove('active'));
+                tabPanes.forEach(p => p.classList.remove('active'));
+
+                btn.classList.add('active');
+                document.getElementById(targetTab).classList.add('active');
+            });
+        });
+
+        // ── File Staging Management ───────────────────────────────────────
+        let stagedFiles = [];
+
+        function stageFiles(filesList) {
+            const pdfs = Array.from(filesList).filter(f => f.name.toLowerCase().endsWith('.pdf'));
+            if (pdfs.length === 0) {
+                showBanner('danger', 'Invalid Files', 'Please select PDF files only.');
+                return;
+            }
+
+            pdfs.forEach(pdf => {
+                if (!stagedFiles.some(f => f.name === pdf.name)) {
+                    stagedFiles.push(pdf);
+                }
+            });
+
+            fileInput.value = '';
+            updateStagedUI();
+        }
+
+        function updateStagedUI() {
+            const stagedSection = document.getElementById('staged-section');
+            const stagedCount = document.getElementById('staged-count');
+            const stagedFilesList = document.getElementById('staged-files-list');
+
+            if (stagedFiles.length === 0) {
+                stagedSection.style.display = 'none';
+                return;
+            }
+
+            stagedSection.style.display = 'block';
+            stagedCount.textContent = stagedFiles.length;
+            stagedFilesList.innerHTML = stagedFiles.map((f, i) => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.35rem 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.02); border-radius: 4px; margin-bottom: 0.25rem;">
+                    <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 85%;">${f.name}</span>
+                    <button onclick="removeStagedFile(${i})" style="background: none; border: none; color: var(--danger); cursor: pointer; display: flex; align-items: center; padding: 2px;">
+                        <i data-lucide="x-circle" size="14"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            lucide.createIcons();
+        }
+
+        window.removeStagedFile = function (index) {
+            stagedFiles.splice(index, 1);
+            updateStagedUI();
+        };
+
+        document.getElementById('clear-staged-btn').addEventListener('click', () => {
+            stagedFiles = [];
+            updateStagedUI();
+        });
+
+        document.getElementById('submit-upload-btn').addEventListener('click', async () => {
+            if (stagedFiles.length === 0) return;
+
+            const filesToUpload = [...stagedFiles];
+            stagedFiles = [];
+            updateStagedUI();
+
+            await handleFilesUpload(filesToUpload);
+
+            const promptInput = document.getElementById('schema-prompt-input');
+            if (promptInput) promptInput.value = '';
+        });
+
+        // Logger Function
+        function clearConsole() {
+            consoleBody.innerHTML = '';
+        }
+
+        function appendLog(text, level = 'info') {
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${level}`;
+
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'log-time';
+            const now = new Date();
+            timeSpan.textContent = now.toTimeString().split(' ')[0];
+
+            entry.appendChild(timeSpan);
+
+            // Format log entries from standard Python loggers
+            if (level === 'info') {
+                if (text.includes('WARNING') || text.includes('WARN')) {
+                    entry.className = 'log-entry log-warn';
+                } else if (text.includes('ERROR') || text.includes('CRITICAL') || text.includes('failed')) {
+                    entry.className = 'log-entry log-error';
+                } else if (text.includes('SUCCESS') || text.includes('grounded') || text.includes('complete')) {
+                    entry.className = 'log-entry log-success';
+                } else if (text.includes('[Security]')) {
+                    entry.className = 'log-entry log-debug';
+                } else if (text.includes('[Summarization]') || text.includes('[Classifier]') || text.includes('[Extraction]')) {
+                    entry.className = 'log-entry log-system';
+                }
+            }
+
+            const textNode = document.createTextNode(text);
+            entry.appendChild(textNode);
+
+            consoleBody.appendChild(entry);
+            consoleBody.scrollTop = consoleBody.scrollHeight;
+        }
+
+        // Bulk Upload and Polling Logic
+        function startBulkPolling() {
+            if (bulkPollingInterval) return; // Already polling
+
+            // Immediately load once
+            loadDocumentHistory();
+
+            bulkPollingInterval = setInterval(async () => {
+                await loadDocumentHistory();
+
+                // If there are no more active bulk jobs running, stop polling
+                if (activeBulkJobs.size === 0) {
+                    clearInterval(bulkPollingInterval);
+                    bulkPollingInterval = null;
+                }
+            }, 1500); // Poll every 1.5 seconds
+        }
+
+        async function handleFilesUpload(filesList) {
+            const files = Array.from(filesList).filter(f => f.name.toLowerCase().endsWith('.pdf'));
+            if (files.length === 0) {
+                showBanner('danger', 'Invalid Files', 'Please select PDF files only.');
+                return;
+            }
+
+            if (files.length === 1) {
+                handleFileUpload(files[0]);
+                return;
+            }
+
+            // Bulk processing mode
+            showBanner('info', 'Bulk Upload Started', `Uploading ${files.length} invoices for parallel processing...`);
+
+            // Switch to History tab immediately so user sees them processing
+            const navBtnHistory = document.getElementById('nav-btn-history');
+            if (navBtnHistory) navBtnHistory.click();
+
+            // Show a temporary loading spinner in history-table-body while uploading
+            const tbody = document.getElementById('history-table-body');
+            if (tbody) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                            <i data-lucide="loader2" class="animate-spin" size="24" style="margin-bottom: 0.5rem; color: var(--primary);"></i>
+                            <p>Uploading bulk documents... Please wait.</p>
+                        </td>
+                    </tr>
+                `;
+                lucide.createIcons();
+            }
+
+            const schemaPrompt = document.getElementById('schema-prompt-input')?.value || '';
+
+            // Send uploads in parallel
+            const uploadPromises = files.map(async (file) => {
+                const formData = new FormData();
+                formData.append('file', file);
+                if (schemaPrompt.trim()) {
+                    formData.append('schema_prompt', schemaPrompt);
+                }
+                try {
+                    const response = await fetch('/api/upload', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    if (!response.ok) throw new Error('Upload failed');
+                    const data = await response.json();
+                    return data.job_id;
+                } catch (err) {
+                    console.error(`Failed to upload ${file.name}:`, err);
+                    return null;
+                }
+            });
+
+            const results = await Promise.all(uploadPromises);
+            const spawnedJobIds = results.filter(id => id !== null);
+
+            if (spawnedJobIds.length === 0) {
+                showBanner('danger', 'Bulk Upload Failed', 'Failed to upload any documents.');
+                loadDocumentHistory();
+                return;
+            }
+
+            showBanner('success', 'Bulk Upload Completed', `Successfully uploaded ${spawnedJobIds.length} files. Starting agent analysis...`);
+
+            // Add job_ids to active bulk jobs tracking
+            spawnedJobIds.forEach(id => activeBulkJobs.add(id));
+
+            // Start polling history
+            startBulkPolling();
+        }
+
+        // Setup Document History Actions (Export Excel & Select All)
+        const selectAllCheck = document.getElementById('select-all-docs');
+        if (selectAllCheck) {
+            selectAllCheck.addEventListener('change', (e) => {
+                const checked = e.target.checked;
+                document.querySelectorAll('.doc-checkbox').forEach(cb => {
+                    if (!cb.disabled) {
+                        cb.checked = checked;
+                    }
+                });
+            });
+        }
+
+        const exportCsvBtn = document.getElementById('export-csv-btn');
+        if (exportCsvBtn) {
+            exportCsvBtn.addEventListener('click', async () => {
+                const checkedBoxes = document.querySelectorAll('.doc-checkbox:checked');
+                if (checkedBoxes.length === 0) {
+                    showBanner('warning', 'Export Failed', 'Please select at least one document to export.');
+                    return;
+                }
+
+                let url = '/api/export/csv';
+                if (checkedBoxes.length > 0) {
+                    const jobIds = Array.from(checkedBoxes).map(cb => cb.getAttribute('data-job-id'));
+                    url += `?job_ids=${jobIds.join(',')}`;
+                }
+
+                try {
+                    exportCsvBtn.disabled = true;
+                    exportCsvBtn.innerHTML = '<i data-lucide="loader2" class="animate-spin" size="16"></i> Exporting...';
+                    lucide.createIcons();
+
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error("Failed to fetch CSV data.");
+
+                    const blob = await response.blob();
+                    const downloadUrl = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = downloadUrl;
+                    a.download = 'extracted_documents.csv';
+                    document.body.appendChild(a);
+                    a.click();
+
+                    window.URL.revokeObjectURL(downloadUrl);
+                    document.body.removeChild(a);
+                } catch (error) {
+                    showBanner('danger', 'Export Failed', error.message);
+                } finally {
+                    exportCsvBtn.disabled = false;
+                    exportCsvBtn.innerHTML = '<i data-lucide="download" size="16"></i> Export CSV';
+                    lucide.createIcons();
+                }
+            });
+        }
+
+        // Upload and Task Stream Management
+        async function handleFileUpload(file) {
+            clearConsole();
+            appendLog(`Uploading file: ${file.name}...`, 'system');
+
+            // Show terminal log console state
+            welcomeScreen.style.display = 'none';
+            resultsScreen.style.display = 'block';
+            alertsContainer.innerHTML = '';
+
+            // Clear prior results UI
+            statDocType.textContent = 'Analyzing...';
+            statConfidence.textContent = 'Analyzing...';
+            statSecurity.textContent = 'Scanning...';
+            statStatus.textContent = 'Running...';
+
+            document.getElementById('fields-container').innerHTML = `
+                <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                    <i data-lucide="loader2" class="animate-spin" size="32" style="margin-bottom: 0.5rem; color: var(--primary);"></i>
+                    <p>Agent is processing document. Watch pipeline execution logs in the console panel.</p>
+                </div>
+            `;
+            document.getElementById('markdown-container').textContent = 'Waiting for extraction to finish...';
+            document.getElementById('json-container').textContent = 'Waiting for extraction to finish...';
+            lucide.createIcons();
+
+            const schemaPrompt = document.getElementById('schema-prompt-input')?.value || '';
+            const formData = new FormData();
+            formData.append('file', file);
+            if (schemaPrompt.trim()) {
+                formData.append('schema_prompt', schemaPrompt);
+            }
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Upload failed');
+                }
+
+                const data = await response.json();
+                appendLog(`Upload completed. Job ID: ${data.job_id}`, 'success');
+                appendLog(`Starting processing pipeline...`, 'system');
+
+                // Immediately refresh document history list
+                loadDocumentHistory();
+
+                // Start SSE Log Stream
+                startLogStream(data.job_id);
+            } catch (err) {
+                appendLog(`Upload failed: ${err.message}`, 'error');
+                showBanner('danger', 'Upload Failed', err.message);
+                document.getElementById('fields-container').innerHTML = `
+                    <div style="text-align: center; padding: 3rem; color: var(--danger);">
+                        <i data-lucide="x-circle" size="32" style="margin-bottom: 0.5rem;"></i>
+                        <p>Job failed to start: ${err.message}</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        function startLogStream(jobId) {
+            const eventSource = new EventSource(`/api/logs/${jobId}`);
+
+            eventSource.addEventListener('log', (event) => {
+                appendLog(event.data, 'info');
+            });
+
+            eventSource.addEventListener('done', (event) => {
+                appendLog('Pipeline complete!', 'success');
+                eventSource.close();
+                fetchResult(jobId);
+            });
+
+            eventSource.onerror = (event) => {
+                // If it closes or has an error, we close SSE and try fetching the result
+                eventSource.close();
+                fetchResult(jobId);
+            };
+        }
+
+        async function fetchResult(jobId) {
+            appendLog('Fetching result payload...', 'system');
+            try {
+                const response = await fetch(`/api/result/${jobId}`);
+                if (!response.ok) {
+                    throw new Error('Could not retrieve job results');
+                }
+                const result = await response.json();
+                renderResult(result, jobId);
+                // Refresh document history list to show complete state
+                loadDocumentHistory();
+            } catch (err) {
+                appendLog(`Failed to fetch results: ${err.message}`, 'error');
+                showBanner('danger', 'Error Fetching Results', err.message);
+                loadDocumentHistory();
+            }
+        }
+
+        function showBanner(type, title, message) {
+            const banner = document.createElement('div');
+            banner.className = `alert-banner ${type}`;
+
+            const iconName = type === 'danger' ? 'alert-octagon' : (type === 'warning' ? 'alert-triangle' : 'info');
+            banner.innerHTML = `
+                <i data-lucide="${iconName}" size="20"></i>
+                <div class="alert-content">
+                    <h4>${title}</h4>
+                    <p>${message}</p>
+                </div>
+            `;
+            alertsContainer.appendChild(banner);
+            lucide.createIcons();
+        }
+
+        // Render extracted payload into HTML
+        function renderResult(result, jobId) {
+            const state = result.state;
+            const status = result.status;
+
+            // 1. Render Status KPIs
+            statStatus.textContent = status.toUpperCase();
+
+            if (status === 'summarized') {
+                statStatusIcon.style.color = 'var(--success)';
+                statStatusIcon.style.background = 'rgba(16, 185, 129, 0.08)';
+                statStatusIcon.innerHTML = '<i data-lucide="check-circle2"></i>';
+            } else if (status === 'blocked') {
+                statStatusIcon.style.color = 'var(--danger)';
+                statStatusIcon.style.background = 'rgba(239, 68, 68, 0.08)';
+                statStatusIcon.innerHTML = '<i data-lucide="x-circle"></i>';
+            } else {
+                statStatusIcon.style.color = 'var(--warning)';
+                statStatusIcon.style.background = 'rgba(245, 158, 11, 0.08)';
+                statStatusIcon.innerHTML = '<i data-lucide="alert-triangle"></i>';
+            }
+
+            // Document type & Security Verdict
+            if (state) {
+                statDocType.textContent = (state.document_type || 'unknown').replace(/_/g, ' ');
+
+                const security = state.security_verdict || 'unknown';
+                statSecurity.textContent = security.toUpperCase();
+
+                if (security === 'safe') {
+                    statSecurityIcon.style.color = 'var(--success)';
+                    statSecurityIcon.style.background = 'rgba(16, 185, 129, 0.08)';
+                    statSecurityIcon.innerHTML = '<i data-lucide="shield-check"></i>';
+                } else if (security === 'suspicious') {
+                    statSecurityIcon.style.color = 'var(--warning)';
+                    statSecurityIcon.style.background = 'rgba(245, 158, 11, 0.08)';
+                    statSecurityIcon.innerHTML = '<i data-lucide="shield-alert"></i>';
+                    showBanner('warning', 'Security Alert: Suspicious Activity Detected', state.security_summary);
+                } else if (security === 'dangerous') {
+                    statSecurityIcon.style.color = 'var(--danger)';
+                    statSecurityIcon.style.background = 'rgba(239, 68, 68, 0.08)';
+                    statSecurityIcon.innerHTML = '<i data-lucide="skull"></i>';
+                    showBanner('danger', 'Security Block: Malicious PDF Blocked', state.security_summary || 'Threat indicators detected.');
+                }
+
+                // Confidence
+                const confidence = state.extracted_data?.metadata?.extraction_confidence || 'low';
+                statConfidence.textContent = confidence.toUpperCase();
+                if (confidence === 'high') {
+                    statConfidenceIcon.style.color = 'var(--success)';
+                    statConfidenceIcon.style.background = 'rgba(16, 185, 129, 0.08)';
+                } else if (confidence === 'medium') {
+                    statConfidenceIcon.style.color = 'var(--warning)';
+                    statConfidenceIcon.style.background = 'rgba(245, 158, 11, 0.08)';
+                } else {
+                    statConfidenceIcon.style.color = 'var(--danger)';
+                    statConfidenceIcon.style.background = 'rgba(239, 68, 68, 0.08)';
+                }
+            } else {
+                statDocType.textContent = 'N/A';
+                statSecurity.textContent = 'FAILED';
+                statConfidence.textContent = 'N/A';
+            }
+
+            // 2. Render JSON tab
+            document.getElementById('json-container').textContent = state && state.extracted_data ?
+                JSON.stringify(state.extracted_data, null, 2) :
+                (result.error ? JSON.stringify({ error: result.error }, null, 2) : 'No data extracted.');
+
+            // 3. Render Markdown tab
+            const markdownContainer = document.getElementById('markdown-container');
+            if (result.markdown_content) {
+                // Render a simplified HTML preview of the markdown
+                markdownContainer.innerHTML = renderSimpleMarkdown(result.markdown_content);
+            } else {
+                markdownContainer.innerHTML = '<div style="color: var(--text-muted); font-style: italic;">No Markdown extracted.</div>';
+            }
+
+            // 4. Render Fields tab (Dashboard style)
+            // 5. Setup Q&A Chat State
+            if (status === 'summarized') {
+                activeJobId = jobId;
+                document.getElementById('chat-input').disabled = false;
+                document.getElementById('chat-send-btn').disabled = false;
+                resetChat();
+            } else {
+                activeJobId = null;
+                document.getElementById('chat-input').disabled = true;
+                document.getElementById('chat-send-btn').disabled = true;
+            }
+
+            const fieldsContainer = document.getElementById('fields-container');
+            fieldsContainer.innerHTML = '';
+
+            if (status === 'blocked') {
+                fieldsContainer.innerHTML = `
+                    <div style="text-align: center; padding: 4rem 2rem; color: var(--danger); background: rgba(239, 68, 68, 0.03); border: 1px solid rgba(239, 68, 68, 0.1); border-radius: 16px;">
+                        <i data-lucide="shield-off" size="48" style="margin-bottom: 1rem;"></i>
+                        <h3 style="margin-bottom: 0.5rem;">Pipeline Blocked by Security Agent</h3>
+                        <p style="max-width: 500px; margin: 0 auto; font-size: 0.9rem; color: var(--text-muted);">
+                            This PDF failed the security scan because it contains structural elements matching exploits or phishing techniques (e.g. JavaScript attachments or automated OpenActions). No LLM API calls were executed.
+                        </p>
+                    </div>
+                `;
+            } else if (state && state.extracted_data && state.extracted_data.fields) {
+                const fields = state.extracted_data.fields;
+
+                // Show Extraction notes if present
+                const notes = state.extracted_data.metadata?.notes;
+                if (notes) {
+                    showBanner('info', 'Extraction Grounding Note', notes);
+                }
+
+                // Render each section
+                for (const [sectionName, sectionContent] of Object.entries(fields)) {
+                    const sectionCard = document.createElement('div');
+                    sectionCard.className = 'section-card';
+
+                    const title = document.createElement('h3');
+                    title.className = 'section-title';
+
+                    // Assign section icon
+                    let sectionIcon = 'grid';
+                    if (sectionName.includes('seller')) sectionIcon = 'store';
+                    else if (sectionName.includes('buyer') || sectionName.includes('billed')) sectionIcon = 'user';
+                    else if (sectionName.includes('document') || sectionName.includes('info')) sectionIcon = 'file-digit';
+                    else if (sectionName.includes('item') || sectionName.includes('product')) sectionIcon = 'package';
+                    else if (sectionName.includes('tax')) sectionIcon = 'percent';
+                    else if (sectionName.includes('total') || sectionName.includes('payment')) sectionIcon = 'credit-card';
+
+                    title.innerHTML = `<i data-lucide="${sectionIcon}" size="16"></i> ${sectionName.replace(/_/g, ' ')}`;
+                    sectionCard.appendChild(title);
+
+                    if (Array.isArray(sectionContent)) {
+                        // Render array of objects as a table
+                        if (sectionContent.length > 0) {
+                            const tableDiv = document.createElement('div');
+                            tableDiv.className = 'table-responsive';
+
+                            const table = document.createElement('table');
+                            const thead = document.createElement('thead');
+                            const tbody = document.createElement('tbody');
+
+                            // Headers
+                            const headers = Object.keys(sectionContent[0]);
+                            const trHead = document.createElement('tr');
+                            headers.forEach(h => {
+                                const th = document.createElement('th');
+                                th.textContent = h;
+                                trHead.appendChild(th);
+                            });
+                            thead.appendChild(trHead);
+                            table.appendChild(thead);
+
+                            // Rows
+                            sectionContent.forEach(row => {
+                                const tr = document.createElement('tr');
+                                headers.forEach(h => {
+                                    const td = document.createElement('td');
+                                    let cellVal = row[h];
+                                    if (cellVal === null || cellVal === undefined) cellVal = '-';
+
+                                    // Highlight unverified content
+                                    if (typeof cellVal === 'string' && cellVal.includes('[UNVERIFIED]')) {
+                                        td.innerHTML = `<span style="color: var(--danger); font-weight: 500;">${cellVal}</span>`;
+                                    } else {
+                                        td.textContent = cellVal;
+                                    }
+                                    tr.appendChild(td);
+                                });
+                                tbody.appendChild(tr);
+                            });
+                            table.appendChild(tbody);
+                            tableDiv.appendChild(table);
+                            sectionCard.appendChild(tableDiv);
+                        } else {
+                            sectionCard.innerHTML += `<p style="color: var(--text-muted); font-size: 0.85rem; font-style: italic;">No items found.</p>`;
+                        }
+                    } else if (typeof sectionContent === 'object' && sectionContent !== null) {
+                        // Render standard key-value grid
+                        const grid = document.createElement('div');
+                        grid.className = 'key-value-grid';
+
+                        for (const [key, val] of Object.entries(sectionContent)) {
+                            const item = document.createElement('div');
+                            item.className = 'kv-item';
+
+                            const kLabel = document.createElement('div');
+                            kLabel.className = 'kv-label';
+                            kLabel.textContent = key;
+                            item.appendChild(kLabel);
+
+                            const kVal = document.createElement('div');
+                            kVal.className = 'kv-value';
+
+                            if (val === null || val === undefined) {
+                                kVal.textContent = '—';
+                                kVal.style.color = 'var(--text-muted)';
+                            } else if (typeof val === 'object') {
+                                kVal.innerHTML = `<pre style="padding: 0.5rem; margin-top: 0.25rem; font-size: 0.75rem;">${JSON.stringify(val, null, 2)}</pre>`;
+                            } else {
+                                let valStr = String(val);
+                                if (valStr.includes('[UNVERIFIED]')) {
+                                    kVal.innerHTML = `<span style="color: var(--danger); font-weight: 500;">${valStr}</span>`;
+                                } else {
+                                    kVal.textContent = valStr;
+                                }
+                            }
+                            item.appendChild(kVal);
+                            grid.appendChild(item);
+                        }
+                        sectionCard.appendChild(grid);
+                    } else {
+                        // Fallback scalar content
+                        sectionCard.innerHTML += `<p>${sectionContent}</p>`;
+                    }
+
+                    fieldsContainer.appendChild(sectionCard);
+                }
+            } else {
+                fieldsContainer.innerHTML = `
+                    <div style="text-align: center; padding: 3rem; color: var(--danger);">
+                        <i data-lucide="x-circle" size="32" style="margin-bottom: 0.5rem;"></i>
+                        <p>No fields extracted. Pipeline failed: ${result.error || 'Unknown error'}</p>
+                    </div>
+                `;
+            }
+            lucide.createIcons();
+        }
+
+        // Helper to translate raw markdown to simplified safe preview HTML
+        function renderSimpleMarkdown(md) {
+            if (!md) return '';
+            let html = md
+                // Clean markdown artifacts
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                // Headings
+                .replace(/^#\s+(.+)$/gm, '<h1>$1</h1>')
+                .replace(/^##\s+(.+)$/gm, '<h2>$1</h2>')
+                .replace(/^###\s+(.+)$/gm, '<h3>$1</h3>')
+                // Horizontal lines
+                .replace(/^---$/gm, '<hr>')
+                // Line breaks
+                .replace(/\n/g, '<br>');
+
+            // Match and build markdown tables
+            const lines = html.split('<br>');
+            let insideTable = false;
+            let tableRows = [];
+            let output = [];
+
+            for (let line of lines) {
+                if (line.trim().startsWith('|')) {
+                    insideTable = true;
+                    // Split cells and clean up
+                    const cells = line.split('|').slice(1, -1).map(c => c.trim());
+                    tableRows.push(cells);
+                } else {
+                    if (insideTable) {
+                        // Write table HTML
+                        output.push(buildTableHtml(tableRows));
+                        tableRows = [];
+                        insideTable = false;
+                    }
+                    output.push(line);
+                }
+            }
+            if (insideTable) {
+                output.push(buildTableHtml(tableRows));
+            }
+            return output.join('<br>');
+        }
+
+        function buildTableHtml(rows) {
+            // First row = header, second row = dashes separator
+            let html = '<div class="table-responsive"><table><thead>';
+            const headers = rows[0];
+            html += '<tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>';
+
+            // Skip the dashes separator at rows[1]
+            const bodyRows = rows.slice(2);
+            bodyRows.forEach(row => {
+                html += '<tr>' + row.map(cell => `<td>${cell}</td>`).join('') + '</tr>';
+            });
+            html += '</tbody></table></div>';
+            return html;
+        }
+
+        // Chat UI Event Listeners and Functions
+        const chatInput = document.getElementById('chat-input');
+        const chatSendBtn = document.getElementById('chat-send-btn');
+        const chatMessages = document.getElementById('chat-messages');
+        const suggestionChips = document.querySelectorAll('.suggestion-chip');
+
+        chatSendBtn.addEventListener('click', () => {
+            sendChatMessage(chatInput.value);
+        });
+
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendChatMessage(chatInput.value);
+            }
+        });
+
+        suggestionChips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                if (!chip.hasAttribute('disabled') && !chatInput.disabled) {
+                    sendChatMessage(chip.textContent);
+                }
+            });
+        });
+
+        function resetChat() {
+            chatMessages.innerHTML = `
+                <div class="chat-message system">
+                    <div class="msg-bubble">
+                        Ask me anything about this document!
+                    </div>
+                </div>
+            `;
+            chatInput.value = '';
+        }
+
+        function appendChatMessage(sender, text) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `chat-message ${sender}`;
+
+            const senderLabel = document.createElement('div');
+            senderLabel.className = 'msg-sender';
+            senderLabel.textContent = sender === 'user' ? 'You' : 'Agent';
+            wrapper.appendChild(senderLabel);
+
+            const bubble = document.createElement('div');
+            bubble.className = 'msg-bubble';
+            if ((sender === 'assistant' || sender === 'system') && typeof marked !== 'undefined') {
+                bubble.innerHTML = marked.parse(text);
+                bubble.classList.add('markdown-rendered');
+            } else {
+                bubble.textContent = text;
+            }
+            wrapper.appendChild(bubble);
+
+            chatMessages.appendChild(wrapper);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const typingId = 'typing-' + Date.now();
+            const wrapper = document.createElement('div');
+            wrapper.className = 'chat-message assistant';
+            wrapper.id = typingId;
+
+            const senderLabel = document.createElement('div');
+            senderLabel.className = 'msg-sender';
+            senderLabel.textContent = 'Agent';
+            wrapper.appendChild(senderLabel);
+
+            const bubble = document.createElement('div');
+            bubble.className = 'msg-bubble';
+            bubble.innerHTML = `
+                <div class="typing-indicator">
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                </div>
+            `;
+            wrapper.appendChild(bubble);
+
+            chatMessages.appendChild(wrapper);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return typingId;
+        }
+
+        function removeTypingIndicator(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        async function sendChatMessage(text) {
+            if (!activeJobId || !text.trim()) return;
+
+            appendChatMessage('user', text);
+            chatInput.value = '';
+
+            const typingId = showTypingIndicator();
+
+            try {
+                const response = await fetch(`/api/chat/${activeJobId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text })
+                });
+
+                removeTypingIndicator(typingId);
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Chat request failed');
+                }
+                const data = await response.json();
+                appendChatMessage('assistant', data.response);
+            } catch (err) {
+                removeTypingIndicator(typingId);
+                appendChatMessage('system', `Error: ${err.message}`);
+            }
+        }
+
+        // Navigation View Toggling
+        const navBtnDashboard = document.getElementById('nav-btn-dashboard');
+        const navBtnHistory = document.getElementById('nav-btn-history');
+        const viewDashboard = document.getElementById('view-dashboard');
+        const viewHistory = document.getElementById('view-history');
+
+        navBtnDashboard.addEventListener('click', () => {
+            navBtnDashboard.classList.add('active');
+            navBtnHistory.classList.remove('active');
+            viewDashboard.style.display = 'grid';
+            viewHistory.style.display = 'none';
+        });
+
+        navBtnHistory.addEventListener('click', () => {
+            navBtnDashboard.classList.remove('active');
+            navBtnHistory.classList.add('active');
+            viewDashboard.style.display = 'none';
+            viewHistory.style.display = 'block';
+            loadDocumentHistory();
+        });
+
+        document.getElementById('refresh-history-btn').addEventListener('click', loadDocumentHistory);
+
+        async function loadDocumentHistory() {
+            const tbody = document.getElementById('history-table-body');
+
+            // Keep track of user's checked items to restore them after refresh
+            const checkedJobIds = new Set(
+                Array.from(document.querySelectorAll('.doc-checkbox:checked')).map(cb => cb.getAttribute('data-job-id'))
+            );
+
+            // Only show full loading spinner if there are no existing rows (first load)
+            if (tbody.children.length <= 1 || tbody.querySelector('.folder-open') || tbody.querySelector('p')?.textContent.includes('Loading')) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                            <i data-lucide="loader2" class="animate-spin" size="24" style="margin-bottom: 0.5rem; color: var(--primary);"></i>
+                            <p>Loading document history...</p>
+                        </td>
+                    </tr>
+                `;
+                lucide.createIcons();
+            }
+
+            try {
+                const response = await fetch('/api/documents');
+                if (!response.ok) throw new Error('Failed to load history');
+                const docs = await response.json();
+
+                if (docs.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 3rem; color: var(--text-muted);">
+                                <i data-lucide="folder-open" size="32" style="margin-bottom: 0.5rem;"></i>
+                                <p>No documents uploaded yet.</p>
+                            </td>
+                        </tr>
+                    `;
+                    lucide.createIcons();
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                docs.forEach(doc => {
+                    // Check if this job was in active bulk tracking and has finished
+                    if (activeBulkJobs.has(doc.job_id)) {
+                        if (doc.status === 'summarized' || doc.status === 'blocked' || doc.status === 'failed') {
+                            activeBulkJobs.delete(doc.job_id);
+                        }
+                    }
+
+                    const tr = document.createElement('tr');
+
+                    // Checkbox
+                    const tdCheck = document.createElement('td');
+                    tdCheck.style.textAlign = 'center';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.className = 'doc-checkbox';
+                    checkbox.style.cursor = 'pointer';
+                    checkbox.style.accentColor = 'var(--primary)';
+                    checkbox.setAttribute('data-job-id', doc.job_id);
+                    if (doc.status !== 'summarized') {
+                        checkbox.disabled = true;
+                        checkbox.title = 'Only completed document analysis results can be exported.';
+                    } else if (checkedJobIds.has(doc.job_id)) {
+                        checkbox.checked = true;
+                    }
+                    tdCheck.appendChild(checkbox);
+                    tr.appendChild(tdCheck);
+
+                    // Filename
+                    const tdName = document.createElement('td');
+                    tdName.style.fontWeight = '500';
+                    tdName.textContent = doc.filename;
+                    tr.appendChild(tdName);
+
+                    // Status badge
+                    const tdStatus = document.createElement('td');
+                    let statusColor = 'var(--info)';
+                    if (doc.status === 'summarized') statusColor = 'var(--success)';
+                    else if (doc.status === 'blocked' || doc.status === 'failed') statusColor = 'var(--danger)';
+                    tdStatus.innerHTML = `<span style="background: ${statusColor}15; color: ${statusColor}; border: 1px solid ${statusColor}30; padding: 0.2rem 0.5rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600;">${doc.status.toUpperCase()}</span>`;
+                    tr.appendChild(tdStatus);
+
+                    // Security badge
+                    const tdSec = document.createElement('td');
+                    let secColor = 'var(--text-muted)';
+                    if (doc.security === 'safe') secColor = 'var(--success)';
+                    else if (doc.security === 'suspicious') secColor = 'var(--warning)';
+                    else if (doc.security === 'dangerous') secColor = 'var(--danger)';
+                    tdSec.innerHTML = `<span style="background: ${secColor}15; color: ${secColor}; border: 1px solid ${secColor}30; padding: 0.2rem 0.5rem; border-radius: 20px; font-size: 0.75rem; font-weight: 600;">${doc.security.toUpperCase()}</span>`;
+                    tr.appendChild(tdSec);
+
+                    // Doc Class
+                    const tdClass = document.createElement('td');
+                    tdClass.textContent = doc.doc_type ? doc.doc_type.replace(/_/g, ' ') : '—';
+                    tr.appendChild(tdClass);
+
+                    // Confidence badge
+                    const tdConf = document.createElement('td');
+                    let confColor = 'var(--text-muted)';
+                    if (doc.confidence === 'high') confColor = 'var(--success)';
+                    else if (doc.confidence === 'medium') confColor = 'var(--warning)';
+                    else if (doc.confidence === 'low') confColor = 'var(--danger)';
+                    tdConf.innerHTML = `<span style="color: ${confColor}; font-weight: 500;">${doc.confidence.toUpperCase()}</span>`;
+                    tr.appendChild(tdConf);
+
+                    // Action
+                    const tdAction = document.createElement('td');
+                    tdAction.style.textAlign = 'right';
+                    tdAction.style.whiteSpace = 'nowrap';
+                    tdAction.innerHTML = `
+                        <button class="nav-link" onclick="viewDocumentDetails('${doc.job_id}')" style="display: inline-flex; padding: 0.35rem 0.75rem; font-size: 0.8rem; cursor: pointer; margin-right: 0.5rem;">
+                            <i data-lucide="eye" size="12"></i>
+                            View Details
+                        </button>
+                        <button class="nav-link" onclick="deleteDocument('${doc.job_id}')" style="display: inline-flex; padding: 0.35rem 0.75rem; font-size: 0.8rem; cursor: pointer; color: var(--danger); border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.1);">
+                            <i data-lucide="trash-2" size="12"></i>
+                            Delete
+                        </button>
+                    `;
+                    tr.appendChild(tdAction);
+
+                    tbody.appendChild(tr);
+                });
+                lucide.createIcons();
+
+                // Update processing badge visibility
+                const statusBadge = document.getElementById('bulk-processing-status');
+                if (statusBadge) {
+                    if (activeBulkJobs.size > 0) {
+                        statusBadge.style.display = 'inline-flex';
+                    } else {
+                        statusBadge.style.display = 'none';
+                    }
+                }
+            } catch (err) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 3rem; color: var(--danger);">
+                            <i data-lucide="alert-octagon" size="32" style="margin-bottom: 0.5rem;"></i>
+                            <p>Failed to load history: ${err.message}</p>
+                        </td>
+                    </tr>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        window.deleteDocument = async function (jobId) {
+            if (!confirm('Are you sure you want to delete this document?')) return;
+            try {
+                const res = await fetch(`/api/documents/${jobId}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Failed to delete document');
+                showBanner('success', 'Document Deleted', 'The document has been removed successfully.');
+                loadDocumentHistory();
+            } catch (err) {
+                console.error(err);
+                showBanner('danger', 'Delete Failed', 'An error occurred while deleting the document.');
+            }
+        };
+
+        window.viewDocumentDetails = function (jobId) {
+            navBtnDashboard.click(); // Switch to Workspace view
+
+            // Show active results screen immediately
+            welcomeScreen.style.display = 'none';
+            resultsScreen.style.display = 'block';
+            alertsContainer.innerHTML = '';
+
+            // Fetch results for this job and populate
+            fetchResult(jobId);
+
+            // Re-populate and connect the log stream historically
+            clearConsole();
+            startLogStream(jobId);
+        }
+
+        // Initial load on page startup
+        loadDocumentHistory();
+    </script>
+</body>
+
+</html>
