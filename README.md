@@ -105,7 +105,6 @@ python main.py --file invoices/invoice.pdf --verbose
 
 ```bash
 python app.py
-# Open http://localhost:5000
 ```
 
 ---
@@ -134,7 +133,3 @@ python app.py
 - Dangerous PDFs are **blocked** and not forwarded to downstream agents.
 
 ---
-
-## 📄 License
-
-MIT
